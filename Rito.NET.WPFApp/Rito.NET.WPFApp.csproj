@@ -1,0 +1,42 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows10.0.17763.0</TargetFramework>
+    <WindowsSdkPackageVersion>10.0.26100.87</WindowsSdkPackageVersion>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <UseMaui>true</UseMaui>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Rito.NET.WPFApp</RootNamespace>
+    <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
+    <EnableDefaultPageItems>false</EnableDefaultPageItems>
+  </PropertyGroup>
+  
+  <ItemGroup>
+	<MauiAsset Include="..\Rito.NET.Tests\Resources\fonts\Arimo-Regular.ttf" LogicalName="Arimo-Regular.ttf" />
+	<MauiAsset Include="..\Rito.NET.Tests\Resources\fonts\Tinos-Regular.ttf" LogicalName="Tinos-Regular.ttf" />
+	<MauiAsset Include="..\Rito.NET.Tests\Resources\fonts\SourceHanSansCN-Regular.otf" LogicalName="SourceHanSansCN-Regular.otf" />
+	<MauiAsset Include="..\Rito.NET.Tests\Resources\fonts\SourceHanSerifCN-Regular.otf" LogicalName="SourceHanSerifCN-Regular.otf" />
+  </ItemGroup>
+
+  <ItemGroup>
+	<MauiAsset Include="..\Rito.NET.Tests\Resources\books\demo.epub" LogicalName="demo.epub" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Rito.NET.MAUIApp\AppShell.cs" Link="AppShell.cs" />
+    <Compile Include="..\Rito.NET.MAUIApp\MainPage.cs" Link="MainPage.cs" />
+    <Compile Include="..\Rito.NET.MAUIApp\ReaderPage.cs" Link="ReaderPage.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Controls" Version="11.0.10" />
+    <PackageReference Include="Microsoft.Maui.Platforms.Windows.WPF" Version="0.1.0-preview.19.26623.4" />
+    <PackageReference Include="Microsoft.Maui.Platforms.Windows.WPF.Essentials" Version="0.1.0-preview.19.26623.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Rito.NET\Rito.NET.csproj" />
+    <PackageReference Include="Rito.NativeAssets.Desktop" Version="4.3.0" />
+  </ItemGroup>
+</Project>

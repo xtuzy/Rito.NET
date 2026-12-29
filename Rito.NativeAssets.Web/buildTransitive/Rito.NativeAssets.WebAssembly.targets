@@ -1,0 +1,7 @@
+<Project>
+	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'browser'">
+      <MauiAsset Include="$(MSBuildThisFileDirectory)..\wasm\rito_wasm.js" LogicalName="rito/rito_wasm.js" />
+      <MauiAsset Include="$(MSBuildThisFileDirectory)..\wasm\rito_wasm_bg.wasm" LogicalName="rito/rito_wasm_bg.wasm" />
+      <MauiAsset Include="$(MSBuildThisFileDirectory)..\wasm\rito_interop.js" LogicalName="rito/rito_interop.js" />
+  </ItemGroup>
+</Project>

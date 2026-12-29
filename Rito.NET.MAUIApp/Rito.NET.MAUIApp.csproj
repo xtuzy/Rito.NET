@@ -1,0 +1,104 @@
+﻿<!-- Platform.Maui.Web.Sdk builds net11.0-browser as a WebAssembly app and the other target frameworks as usual. -->
+<Project Sdk="Platform.Maui.Web.Sdk/0.9.5-beta">
+
+	<PropertyGroup>
+		<!-- TargetFrameworks (plural) even for one: the SDK chooses the WebAssembly SDK per target framework. -->
+		<!--TargetFrameworks>net11.0-android;net11.0-browser</TargetFrameworks-->
+		<TargetFrameworks>net11.0-browser</TargetFrameworks>
+		<!--TargetFrameworks Condition="!$([MSBuild]::IsOSPlatform('linux'))">$(TargetFrameworks);net11.0-ios;net11.0-maccatalyst</TargetFrameworks-->
+		<TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net11.0-windows10.0.19041.0</TargetFrameworks>
+
+		<!-- Note for MacCatalyst:
+		The default runtime is maccatalyst-x64, except in Release config, in which case the default is maccatalyst-x64;maccatalyst-arm64.
+		When specifying both architectures, use the plural <RuntimeIdentifiers> instead of the singular <RuntimeIdentifier>.
+		The Mac App Store will NOT accept apps with ONLY maccatalyst-arm64 indicated;
+		either BOTH runtimes must be indicated or ONLY macatalyst-x64. -->
+		<!-- For example: <RuntimeIdentifiers>maccatalyst-x64;maccatalyst-arm64</RuntimeIdentifiers> -->
+
+		<OutputType>Exe</OutputType>
+		<RootNamespace>Rito.NET.MAUIApp</RootNamespace>
+		<UseMaui>true</UseMaui>
+		<SingleProject>true</SingleProject>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<!-- [JSImport] marshalling in the browser build generates unsafe code. -->
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+		<!-- Display name: also the browser tab's title. -->
+		<ApplicationTitle>Rito.NET.MAUIApp</ApplicationTitle>
+
+		<!-- App Identifier -->
+		<ApplicationId>com.companyname.rito.net.mauiapp</ApplicationId>
+
+		<!-- Versions -->
+		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+		<ApplicationVersion>1</ApplicationVersion>
+
+		<!-- To develop, package, and publish an app to the Microsoft Store, see: https://aka.ms/MauiTemplateUnpackaged -->
+		<WindowsPackageType>None</WindowsPackageType>
+
+		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
+		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">17.0</SupportedOSPlatformVersion>
+		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
+		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
+		<TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<!-- App Icon (the browser's favicon too) -->
+		<MauiIcon Include="Resources/AppIcon/appicon.svg" ForegroundFile="Resources/AppIcon/appiconfg.svg" Color="#512BD4" />
+
+		<!-- Splash Screen -->
+		<MauiSplashScreen Include="Resources/Splash/splash.svg" Color="#512BD4" BaseSize="128,128" />
+
+		<!-- Images -->
+		<MauiImage Include="Resources/Images/*" />
+		<MauiImage Update="Resources/Images/dotnet_bot.png" BaseSize="222,185" />
+
+		<!-- Custom Fonts -->
+		<MauiFont Include="Resources/Fonts/*" />
+
+		<!-- Raw Assets (also remove the "Resources/Raw" prefix) -->
+		<MauiAsset Include="Resources/Raw/**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <MauiAsset Include="..\Rito.NET.Tests\Resources\fonts\Arimo-Regular.ttf" LogicalName="Arimo-Regular.ttf" />
+	  <MauiAsset Include="..\Rito.NET.Tests\Resources\fonts\Tinos-Regular.ttf" LogicalName="Tinos-Regular.ttf" />
+	  <MauiAsset Include="..\Rito.NET.Tests\Resources\fonts\SourceHanSansCN-Regular.otf" LogicalName="SourceHanSansCN-Regular.otf" />
+	  <MauiAsset Include="..\Rito.NET.Tests\Resources\fonts\SourceHanSerifCN-Regular.otf" LogicalName="SourceHanSerifCN-Regular.otf" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <MauiAsset Include="..\Rito.NET.Tests\Resources\books\demo.epub" LogicalName="demo.epub" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- At least the version Platform.Maui.Web needs ($(MauiVersion) is the installed workload's, which may be older). -->
+		<PackageReference Include="Microsoft.Maui.Controls" Version="11.0.10" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.0" />
+	</ItemGroup>
+
+	<!-- The SDK references Platform.Maui.Web for the browser; Essentials is optional. -->
+	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'browser'">
+		<PackageReference Include="Platform.Maui.Web.Essentials" Version="0.9.5-beta" />
+		<PackageReference Include="HarfBuzzSharp.NativeAssets.WebAssembly" Version="15.0.0.100" />
+		<PackageReference Include="Platform.Maui.Web.SkiaSharp" Version="0.9.5-beta" />
+		<PackageReference Include="Rito.NativeAssets.WebAssembly" Version="4.3.3" />
+	</ItemGroup>
+	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+		<PackageReference Include="Rito.NativeAssets.Android" Version="4.3.0" />
+	</ItemGroup>
+	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
+		<PackageReference Include="Rito.NativeAssets.iOS" Version="4.3.0" />
+	</ItemGroup>
+	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">
+		<PackageReference Include="Rito.NativeAssets.iOS" Version="4.3.0" />
+	</ItemGroup>
+	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
+		<PackageReference Include="Rito.NativeAssets.Desktop" Version="4.3.0" />
+	</ItemGroup>
+	<ItemGroup>
+	  <ProjectReference Include="..\Rito.NET\Rito.NET.csproj" />
+	</ItemGroup>
+</Project>

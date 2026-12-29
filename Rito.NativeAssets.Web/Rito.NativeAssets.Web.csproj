@@ -1,0 +1,23 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0-browser</TargetFramework>
+    <Version>4.3.3</Version>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PackageId>Rito.NativeAssets.WebAssembly</PackageId>
+    <Description>WebAssembly (wasm32 + JS glue) native assets for Rito.Bindings.</Description>
+    <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+    <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="wasm/**" Pack="true" PackagePath="wasm" />
+    <None Include="buildTransitive/Rito.NativeAssets.WebAssembly.targets" Pack="true" PackagePath="buildTransitive" />
+    <None Include="buildTransitive/Rito.NativeAssets.WebAssembly.targets" Pack="true" PackagePath="build" />
+  </ItemGroup>
+
+</Project>

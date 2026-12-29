@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+"""
+Post-processor for ClangSharpPInvokeGenerator output on rito_ffi.h:
+1. Generates RitoConstants.g.cs with all RITO_* #define constants (including UINT32_C/UINT64_C and aliases) + XML docs.
+2. Injects plain C /* ... */ comments from rito_ffi.h as C# /// <summary> XML docs into RitoFfi.g.cs.
+
+Usage:
+  python3 sync_rito_bindings_extras.py <path/to/rito_ffi.h> <path/to/RitoFfi.g.cs> [path/to/RitoConstants.g.cs]
+"""
+
+import os
+import re
+import sys
+import xml.sax.saxutils as saxutils
+
+
+def clean_comment(raw: str) -> str:
+    """Strip /* */ and leading * from a C block comment, preserving paragraph breaks."""
+    text = raw.strip()
+    if text.startswith("/*"):
+        text = text[2:]
+    if text.endswith("*/"):
+        text = text[:-2]
+    lines = []
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("*"):
+            line = line[1:].strip()
+        lines.append(line)
+    # Remove leading/trailing empty lines
+    while lines and not lines[0]:
+        lines.pop(0)
+    while lines and not lines[-1]:
+        lines.pop()
+    return "\n".join(lines)
+
+
+def to_xml_doc(comment_text: str, indent: str = "    ") -> str:
+    """Convert cleaned comment text into C# /// <summary>...</summary> lines."""
+    if not comment_text:
+        return ""
+    escaped_lines = [saxutils.escape(line) for line in comment_text.splitlines()]
+    out = [f"{indent}/// <summary>"]
+    for line in escaped_lines:
+        if line:
+            out.append(f"{indent}/// {line}")
+        else:
+            out.append(f"{indent}///")
+    out.append(f"{indent}/// </summary>")
+    return "\n".join(out)
+
+
+def parse_defines_and_comments(header_text: str):
+    """
+    Returns:
+      - defines: list of (name, cs_type, cs_expr, comment)
+      - symbol_docs: dict mapping struct/function name -> cleaned comment text
+    """
+    # Tokenize relevant items in order: block comments, #define lines, typedef struct, function declarations
+    defines = []
+    symbol_docs = {}
+    type_map = {}
+
+    last_comment = ""
+    i = 0
+    lines = header_text.splitlines()
+    n = len(lines)
+
+    while i < n:
+        line = lines[i]
+        stripped = line.strip()
+
+        # Blank line: keep last_comment only if it's directly attached? Actually reset only on unrelated code
+        if not stripped:
+            i += 1
+            continue
+
+        # Block comment /* ... */
+        if stripped.startswith("/*"):
+            buf = [line]
+            while "*/" not in buf[-1] and i + 1 < n:
+                i += 1
+                buf.append(lines[i])
+            last_comment = clean_comment("\n".join(buf))
+            i += 1
+            continue
+
+        # #define RITO_* ...
+        m_def = re.match(r"^#define\s+(RITO_\w+)\s+(.+)$", stripped)
+        if m_def:
+            name, val = m_def.group(1), m_def.group(2).strip()
+            if name == "RITO_FFI_H":
+                last_comment = ""
+                i += 1
+                continue
+
+            # Parse UINT32_C(n), UINT64_C(n), or alias RITO_*
+            m_u32 = re.match(r"^UINT32_C\(\s*(\d+)\s*\)$", val)
+            m_u64 = re.match(r"^UINT64_C\(\s*(\d+)\s*\)$", val)
+            if m_u32:
+                cs_type, cs_expr = "uint", f"{m_u32.group(1)}u"
+            elif m_u64:
+                cs_type, cs_expr = "ulong", f"{m_u64.group(1)}ul"
+            elif val in type_map:
+                cs_type, cs_expr = type_map[val], val
+            else:
+                cs_type, cs_expr = "uint", val
+
+            type_map[name] = cs_type
+            defines.append((name, cs_type, cs_expr, last_comment))
+            last_comment = ""
+            i += 1
+            continue
+
+        # typedef struct rito_xxx { ... } rito_xxx;
+        m_struct = re.match(r"^typedef\s+struct\s+(rito_\w+)\s*\{", stripped)
+        if m_struct:
+            struct_name = m_struct.group(1)
+            if last_comment:
+                symbol_docs[struct_name] = last_comment
+            last_comment = ""
+            while "}" not in lines[i] and i + 1 < n:
+                i += 1
+            i += 1
+            continue
+
+        # Function declaration: uint32_t rito_xxx(...); or void rito_xxx(...);
+        m_fn = re.match(r"^(?:uint32_t|void)\s+(rito_\w+)\s*\(", stripped)
+        if m_fn:
+            fn_name = m_fn.group(1)
+            if last_comment:
+                symbol_docs[fn_name] = last_comment
+            last_comment = ""
+            while ";" not in lines[i] and i + 1 < n:
+                i += 1
+            i += 1
+            continue
+
+        # Anything else (preprocessor guards, extern "C", struct fields, etc.)
+        if not stripped.startswith("#") and stripped not in ("{", "}", 'extern "C" {'):
+            last_comment = ""
+        i += 1
+
+    return defines, symbol_docs
+
+
+def generate_constants_cs(defines, out_path: str):
+    out = [
+        "// <auto-generated>",
+        "// Extracted from rito_ffi.h #define constants by sync_rito_bindings_extras.py",
+        "// </auto-generated>",
+        "",
+        "namespace Rito.Bindings;",
+        "",
+        "public static unsafe partial class RitoFfi",
+        "{",
+    ]
+    for name, cs_type, cs_expr, comment in defines:
+        # Filter out long section-level intro comments on first constant only if excessively unrelated
+        if comment:
+            out.append(to_xml_doc(comment, indent="    "))
+        out.append(f"    public const {cs_type} {name} = {cs_expr};")
+        out.append("")
+    if out[-1] == "":
+        out.pop()
+    out.append("}")
+    out.append("")
+    with open(out_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(out))
+
+
+def inject_xml_docs(cs_text: str, symbol_docs: dict) -> tuple[str, int]:
+    """Insert /// <summary> above structs and extern methods in RitoFfi.g.cs."""
+    # Avoid duplicating docs if re-run
+    lines = cs_text.splitlines()
+    result = []
+    injected = 0
+
+    for idx, line in enumerate(lines):
+        # Match: public unsafe partial struct rito_xxx
+        m_struct = re.match(r"^(\s*)public\s+unsafe\s+partial\s+struct\s+(rito_\w+)\b", line)
+        if m_struct and m_struct.group(2) in symbol_docs:
+            indent, name = m_struct.group(1), m_struct.group(2)
+            # Only inject if previous non-empty line isn't already a /// comment
+            if not (result and result[-1].strip().startswith("///")):
+                result.append(to_xml_doc(symbol_docs[name], indent=indent))
+                injected += 1
+            result.append(line)
+            continue
+
+        # Match: [DllImport(...)] right before public static extern ... rito_xxx(
+        m_dll = re.match(r"^(\s*)\[DllImport\(", line)
+        if m_dll:
+            # Look ahead 1-3 lines for method name
+            fn_name = None
+            for k in range(idx + 1, min(idx + 4, len(lines))):
+                m_fn = re.search(r"\bpublic\s+static\s+extern\s+\w+\s+(rito_\w+)\s*\(", lines[k])
+                if m_fn:
+                    fn_name = m_fn.group(1)
+                    break
+            if fn_name and fn_name in symbol_docs:
+                if not (result and result[-1].strip().startswith("///")):
+                    result.append(to_xml_doc(symbol_docs[fn_name], indent=m_dll.group(1)))
+                    injected += 1
+            result.append(line)
+            continue
+
+        result.append(line)
+
+    return "\n".join(result) + "\n", injected
+
+
+def main():
+    if len(sys.argv) < 3:
+        print("Usage: sync_rito_bindings_extras.py <rito_ffi.h> <RitoFfi.g.cs> [RitoConstants.g.cs]")
+        sys.exit(1)
+
+    header_path = sys.argv[1]
+    cs_path = sys.argv[2]
+    constants_path = sys.argv[3] if len(sys.argv) >= 4 else os.path.join(
+        os.path.dirname(os.path.abspath(cs_path)), "RitoConstants.g.cs"
+    )
+
+    with open(header_path, "r", encoding="utf-8") as f:
+        header_text = f.read()
+
+    defines, symbol_docs = parse_defines_and_comments(header_text)
+    generate_constants_cs(defines, constants_path)
+
+    with open(cs_path, "r", encoding="utf-8") as f:
+        cs_text = f.read()
+
+    new_cs, injected = inject_xml_docs(cs_text, symbol_docs)
+    with open(cs_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(new_cs)
+
+    print(f"Generated {len(defines)} constants -> {constants_path}")
+    print(f"Injected {injected} XML doc comments -> {cs_path}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,44 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net11.0;net11.0-browser</TargetFrameworks>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <LangVersion>preview</LangVersion>
+
+    <!-- NuGet 打包元数据 -->
+    <PackageId>Rito.Bindings</PackageId>
+    <Version>4.3.2</Version>
+    <Authors>Rito.NET Contributors</Authors>
+    <Description>Auto-generated full C# P/Invoke bindings (via ClangSharpPInvokeGenerator) and multi-platform native binaries for Rito (rito-ffi).</Description>
+    <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
+    <PackageTags>rito;epub;ffi;bindings;pinvoke;maui;skiasharp;rust</PackageTags>
+    <RepositoryUrl>https://github.com/Ringyuki/Rito</RepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" Condition="Exists('README.md')" />
+    <!-- 自动打包所有已编译平台的原生动态库到标准 NuGet runtimes/ 目录 -->
+    <Content Include="runtimes/**/*" Pack="true" PackagePath="runtimes/" CopyToOutputDirectory="PreserveNewest" Condition="Exists('runtimes')" />
+    <!-- 可选：iOS / MacCatalyst 静态库 XCFramework -->
+    <Content Include="buildTransitive/**/*" Pack="true" PackagePath="buildTransitive/" Condition="Exists('buildTransitive')" />
+    <Content Include="ios/RitoFfi.xcframework/**/*" Pack="true" PackagePath="contentFiles/any/any/ios/RitoFfi.xcframework/" Condition="Exists('ios/RitoFfi.xcframework')" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="rito_ffi.h" />
+  </ItemGroup>
+
+  <!-- 非浏览器平台：排除 Browser 适配器 -->
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != 'browser'">
+    <Compile Remove="RitoFfi.Browser.cs" />
+    <None Include="RitoFfi.Browser.cs" />
+  </ItemGroup>
+  <!-- 浏览器平台：排除 DllImport 的 RitoFfi.g.cs，改用 JSImport 实现同签名 RitoFfi -->
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'browser'">
+    <Compile Remove="RitoFfi.g.cs" />
+    <Compile Remove="RitoFfi.Resolver.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,11 @@
+<Solution>
+  <Project Path="Rito.Bindings/Rito.Bindings.csproj" />
+  <Project Path="Rito.NativeAssets.Android/Rito.NativeAssets.Android.csproj" Id="e9ab0ba6-4c32-48e9-80d8-43012ad874ff" />
+  <Project Path="Rito.NativeAssets.Desktop/Rito.NativeAssets.Desktop.csproj" Id="1c5cb091-1a59-4f70-a2fd-3231d153c902" />
+  <Project Path="Rito.NativeAssets.iOS/Rito.NativeAssets.iOS.csproj" Id="b7bb8a91-b819-4d48-9b54-1fc52bd19b1b" />
+  <Project Path="Rito.NativeAssets.Web/Rito.NativeAssets.Web.csproj" Id="ca125261-3074-4729-a68a-707cfe34625c" />
+  <Project Path="Rito.NET.MAUIApp/Rito.NET.MAUIApp.csproj" />
+  <Project Path="Rito.NET.Tests/Rito.NET.Tests.csproj" />
+  <Project Path="Rito.NET.WPFApp/Rito.NET.WPFApp.csproj" />
+  <Project Path="Rito.NET/Rito.NET.csproj" />
+</Solution>
