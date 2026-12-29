@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/解决方案项/">
+    <File Path="README.md" />
+  </Folder>
   <Project Path="Rito.Bindings/Rito.Bindings.csproj" />
   <Project Path="Rito.NativeAssets.Android/Rito.NativeAssets.Android.csproj" Id="e9ab0ba6-4c32-48e9-80d8-43012ad874ff" />
   <Project Path="Rito.NativeAssets.Desktop/Rito.NativeAssets.Desktop.csproj" Id="1c5cb091-1a59-4f70-a2fd-3231d153c902" />

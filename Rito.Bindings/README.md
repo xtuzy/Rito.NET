@@ -12,3 +12,4 @@ dotnet tool install ClangSharpPInvokeGenerator
 ClangSharpPInvokeGenerator --file rito_ffi.h --output RitoFfi.g.cs --namespace Rito.Bindings --method-class-name RitoFfi --library-path rito_ffi --config codegen=compatible --generate file-scoped-namespaces --generate funcs-with-body=false --include-directory "C:\Program Files\LLVM\lib\clang\21\include"
 ```
 - 运行sync_rito_bindings_extras.py生成常量和注释
+- 使用AI生成RitoFfi.g.cs对应的RitoFfi.Browser.cs
